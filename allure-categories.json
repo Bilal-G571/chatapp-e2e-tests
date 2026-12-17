@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Test timeouts",
+    "matchedStatuses": ["broken", "failed"],
+    "messageRegex": ".*(Timeout|timed out|exceeded).*"
+  },
+  {
+    "name": "Element not found / locator issues",
+    "matchedStatuses": ["broken", "failed"],
+    "messageRegex": ".*(strict mode violation|no element|not visible|waiting for locator|resolved to \\d+ elements).*"
+  },
+  {
+    "name": "Media / WebRTC failures",
+    "matchedStatuses": ["broken", "failed"],
+    "messageRegex": ".*(getUserMedia|WebRTC|RTCPeerConnection|mic|stream|audio|video track).*"
+  },
+  {
+    "name": "Network / navigation failures",
+    "matchedStatuses": ["broken", "failed"],
+    "messageRegex": ".*(net::ERR|ECONNREFUSED|ENOTFOUND|navigation|page\\.goto).*"
+  },
+  {
+    "name": "Assertion failures",
+    "matchedStatuses": ["failed"]
+  },
+  {
+    "name": "Infrastructure / broken tests",
+    "matchedStatuses": ["broken"]
+  },
+  {
+    "name": "Skipped tests",
+    "matchedStatuses": ["skipped"]
+  }
+]

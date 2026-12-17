@@ -1,0 +1,175 @@
+name: Playwright Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    - cron: '0 10 * * 1-5' # 3 PM PKT (Pakistan Standard Time) Mon-Fri
+  workflow_dispatch:
+
+# contents: write -> push trend history to gh-pages
+# pages/id-token   -> deploy the report to GitHub Pages
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+# Allow one concurrent Pages deployment; don't cancel a run in progress
+concurrency:
+  group: allure-pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Run Playwright tests
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright tests
+        run: npx playwright test --project=smoke --project=e2e
+        continue-on-error: true
+        env:
+          ENV: ${{ vars.ORT_ENV || 'dev' }}
+          DEV_USER1_NICK: ${{ secrets.DEV_USER1_NICK }}
+          DEV_USER1_PASS: ${{ secrets.DEV_USER1_PASS }}
+          DEV_USER2_NICK: ${{ secrets.DEV_USER2_NICK }}
+          DEV_USER2_PASS: ${{ secrets.DEV_USER2_PASS }}
+          DEV_USER3_NICK: ${{ secrets.DEV_USER3_NICK }}
+          DEV_USER3_PASS: ${{ secrets.DEV_USER3_PASS }}
+          DEV_USER4_NICK: ${{ secrets.DEV_USER4_NICK }}
+          DEV_USER4_PASS: ${{ secrets.DEV_USER4_PASS }}
+          PROD_USER1_NICK: ${{ secrets.PROD_USER1_NICK }}
+          PROD_USER1_PASS: ${{ secrets.PROD_USER1_PASS }}
+          PROD_USER2_NICK: ${{ secrets.PROD_USER2_NICK }}
+          PROD_USER2_PASS: ${{ secrets.PROD_USER2_PASS }}
+          PROD_USER3_NICK: ${{ secrets.PROD_USER3_NICK }}
+          PROD_USER3_PASS: ${{ secrets.PROD_USER3_PASS }}
+          PROD_USER4_NICK: ${{ secrets.PROD_USER4_NICK }}
+          PROD_USER4_PASS: ${{ secrets.PROD_USER4_PASS }}
+
+      - name: Upload Playwright HTML report
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+
+      - name: Upload raw Allure results
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: allure-results
+          path: allure-results/
+          retention-days: 30
+
+  report:
+    name: Build & publish Allure report
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download Allure results
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-results
+          path: allure-results
+
+      # Pull the previous report's history so Allure can render trends.
+      # Stored on an orphan gh-pages branch, which stays private with the repo.
+      - name: Restore Allure history
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Seed history into results
+        run: |
+          if [ -d gh-pages/history ]; then
+            cp -r gh-pages/history allure-results/history
+            echo "Restored Allure history"
+          else
+            echo "No previous history found - this is the first report"
+          fi
+
+      - name: Add categories & executor metadata
+        run: |
+          cp allure-categories.json allure-results/categories.json
+          cat > allure-results/executor.json <<JSON
+          {
+            "name": "GitHub Actions",
+            "type": "github",
+            "reportName": "Playwright Allure Report",
+            "buildOrder": ${{ github.run_number }},
+            "buildName": "Run #${{ github.run_number }}",
+            "buildUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "reportUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          }
+          JSON
+
+      - name: Generate Allure report
+        run: npx allure generate allure-results --clean -o allure-report
+
+      # Persist ONLY history so the next run can show trends.
+      # The full report is not committed - it is downloaded as an artifact below.
+      - name: Persist history for next run
+        run: |
+          rm -rf history-only
+          mkdir -p history-only
+          cp -r allure-report/history history-only/history
+
+      - name: Push history to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: history-only
+          publish_branch: gh-pages
+          force_orphan: true
+
+      - name: Upload Allure report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report/
+          retention-days: 30
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,19 @@
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/tests/stability/screenshots/
+/tests/screenshots/
+# Allure
+/allure-results/
+/allure-report/
+
+# Local secrets and saved sessions
+.env
+/.auth/
+
+.DS_Store

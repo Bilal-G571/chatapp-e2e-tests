@@ -1,0 +1,43 @@
+{
+  "name": "chatapp-e2e-tests",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test --project=smoke --project=regression",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "start": "playwright test",
+    "test:allure": "npm run allure:clean && playwright test",
+    "allure:clean": "rm -rf allure-results allure-report",
+    "allure:generate": "rm -rf allure-report && npx allure generate allure-results --clean -o allure-report",
+    "allure:open": "npx allure open allure-report",
+    "allure:serve": "npx allure serve allure-results",
+    "allure:report": "npm run allure:generate && npm run allure:open",
+    "allure:history": "node -e \"const fs=require('fs');if(fs.existsSync('allure-report/history'))fs.cpSync('allure-report/history','allure-results/history',{recursive:true})\"",
+    "test:smoke": "playwright test --project=smoke",
+    "test:regression": "playwright test --project=regression",
+    "test:ui-suite": "playwright test --project=ui",
+    "test:e2e": "playwright test --project=e2e",
+    "test:pm": "playwright test --project=pm",
+    "test:all": "playwright test",
+    "test:prod": "ENV=prod playwright test --project=smoke --project=regression",
+    "auth": "node scripts/save-auth.js",
+    "test:prod-essentials": "ENV=prod playwright test --project=pm --project=ui --project=e2e pm-tests/PmInteractions.spec.js 'pm-tests/PmAudio&VideoInteraction.spec.js' tests/room_functionality.spec.js e2e/MultiUserRoomStreamingInteractions.spec.js e2e/MultiUserRoomMicInteractions.spec.js",
+    "test:dev-games": "ENV=dev RUN_MUTATING=1 playwright test --project=e2e --project=regression e2e/LiveGames.spec.js e2e/LiveGamesStreamQuality.spec.js tests/regression/weekly-tournament.spec.js",
+    "test:essentials": "ENV=prod SLOWMO=0 playwright test --project=essentials",
+    "test:essentials:android": "ENV=prod SLOWMO=0 playwright test --project=essentials essentials/android-nav.spec.js",
+    "test:essentials:cross": "ENV=prod SLOWMO=0 playwright test --project=essentials essentials/cross.spec.js",
+    "test:essentials:web": "ENV=prod SLOWMO=0 playwright test --project=essentials essentials/web-nav.spec.js",
+    "test:essentials:lg": "ENV=prod SLOWMO=0 playwright test --project=essentials essentials/live-games.spec.js"
+  },
+  "license": "UNLICENSED",
+  "description": "Playwright end-to-end, regression and WebRTC test suite for a real-time chat and live-streaming web app (with Android checks over adb).",
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^25.1.0",
+    "allure-commandline": "^2.35.1",
+    "allure-playwright": "^3.10.2",
+    "dotenv": "^16.6.1"
+  },
+  "type": "module",
+  "private": true
+}
